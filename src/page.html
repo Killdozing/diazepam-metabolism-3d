@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f6f0">
+  <meta name="description" content="Trace diazepam metabolism in 3D or 2D, compare elimination half-lives, and test your understanding. Works offline.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316504b'/%3E%3Cpath d='m7 21 9-14 9 14M10 17h12' stroke='%23bce4c8' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+  <title>Diazepam metabolism · Pharmacology Atlas</title>
+  <style>{{CSS}}</style>
+</head>
+<body>
+  <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-brand" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#164e47"/><g stroke="#c2e6c8" fill="none" stroke-width="1.8"><path d="m8 25 10-16 10 16M12 19h12"/><circle cx="18" cy="9" r="2.8" fill="#c2e6c8"/><circle cx="8" cy="25" r="2.5" fill="#164e47"/><circle cx="28" cy="25" r="2.5" fill="#164e47"/></g></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v11m-4-4 4 4 4-4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="2.5"/></symbol>
+      <symbol id="i-orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-33 12 12)"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.1M4 12h.1M4 18h.1"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14"/></symbol>
+      <symbol id="i-scope" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+    </defs>
+  </svg>
+  <a class="skip" href="#pathway">Skip to pathway</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top"><svg aria-hidden="true"><use href="#i-brand"/></svg>Pharmacology Atlas</a>
+      <nav aria-label="Page sections">
+        <a href="#pathway" aria-current="location">Pathway</a><a href="#half-lives">Half-lives</a><a href="#knowledge">Knowledge check</a><a href="#sources">Sources</a>
+      </nav>
+      <a id="download" class="download" href="./index.html" download="diazepam-metabolism-offline.html"><svg class="icon"><use href="#i-download"/></svg><span>Download HTML</span></a>
+      <span id="localBadge" class="local-badge" hidden><svg class="icon"><use href="#i-check"/></svg>Offline copy</span>
+    </div>
+  </header>
+  <main class="wrap" id="top">
+    <div class="intro">
+      <div>
+        <p class="subject"><span class="short-rule"></span>Benzodiazepines</p>
+        <h1>Diazepam <em>metabolism</em></h1>
+      </div>
+      <p class="intro-copy">Follow diazepam through its active metabolites to the inactive conjugates excreted in urine.</p>
+    </div>
+    <noscript><div class="no-js">Enable JavaScript to explore the interactive map. Diazepam forms nordiazepam and temazepam. Either can lead to oxazepam. Temazepam and oxazepam undergo glucuronidation and their conjugates are cleared in urine.</div></noscript>
+    <section id="pathway" aria-labelledby="mapTitle" class="workspace">
+      <div class="map-column">
+        <div class="map-card">
+          <div class="map-top">
+            <div class="map-identity"><svg class="icon"><use href="#i-orbit"/></svg><h2 id="mapTitle">Pathway explorer</h2></div>
+            <div class="view-switch" role="group" aria-label="Map view">
+              <button id="view3d" type="button" aria-pressed="true">3D</button><button id="view2d" type="button" aria-pressed="false">2D</button>
+            </div>
+          </div>
+          <div class="legend" aria-label="Compound types">
+            <span><i class="dot parent"></i>Parent drug</span><span><i class="dot metabolite"></i>Active metabolite</span><span><i class="dot conjugate"></i>Inactive conjugate</span>
+          </div>
+          <div id="plot" class="plot" role="group" aria-label="Interactive map. Select a compound to inspect its reactions." tabindex="0" aria-describedby="mapHelp">
+            <svg id="routes" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="head-I" viewBox="0 0 11 10" refX="9" refY="5" markerWidth="9" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10 3 5Z" fill="#e2b675"/></marker>
+                <marker id="head-II" viewBox="0 0 11 10" refX="9" refY="5" markerWidth="9" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10 3 5Z" fill="#c2b1e2"/></marker>
+              </defs>
+            </svg>
+            <div id="world" aria-hidden="true"></div>
+            <div id="nodeLayer"></div>
+          </div>
+          <div class="map-bottom">
+            <span id="mapHelp">Drag to rotate · Select a compound</span>
+            <div class="camera-tools" role="group" aria-label="Map controls">
+              <button id="zoomOut" aria-label="Zoom out" title="Zoom out"><svg class="icon"><use href="#i-minus"/></svg></button>
+              <button id="zoomIn" aria-label="Zoom in" title="Zoom in"><svg class="icon"><use href="#i-plus"/></svg></button>
+              <button id="fit" aria-label="Reset map view" title="Reset map view"><svg class="icon"><use href="#i-fit"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="guide">
+          <div class="guide-controls">
+            <button id="play" class="play" aria-pressed="false"><svg class="icon"><use href="#i-play"/></svg><span>Play guide</span></button>
+            <div class="stage-controls" role="group" aria-label="Teaching stages">
+              <button data-stage="0" aria-pressed="true">Overview</button>
+              <button data-stage="1" aria-pressed="false"><span>1</span> Oxidation</button>
+              <button data-stage="2" aria-pressed="false"><span>2</span> Oxazepam</button>
+              <button data-stage="3" aria-pressed="false"><span>3</span> Conjugation</button>
+            </div>
+          </div>
+          <p id="stageNote" aria-live="polite"></p>
+        </div>
+        <details class="route-details" id="allRoutes">
+          <summary><svg class="icon"><use href="#i-list"/></svg>Read the six reactions<svg class="icon chevron"><use href="#i-down"/></svg></summary>
+          <ol id="routeList"></ol>
+          <p class="fine">* CYP3A4 showed the highest activity in the cited human enzyme study. Other CYPs also catalyzed these downstream reactions in vitro.</p>
+        </details>
+      </div>
+      <aside class="inspector" id="compound" aria-labelledby="inspectorTitle">
+        <div class="inspector-top"><h2 class="eyebrow" id="inspectorTitle"><svg class="icon"><use href="#i-scope"/></svg>Compound detail</h2><span id="activity" class="activity"></span></div>
+        <div class="picker">
+          <h3 id="compoundName" tabindex="-1"></h3><svg class="icon"><use href="#i-down"/></svg>
+          <select id="compoundSelect" aria-label="Choose a compound"></select>
+        </div>
+        <p id="compoundIntro"></p>
+        <div class="half-box" id="halfBox"></div>
+        <div class="route-group"><h4>Formed from</h4><div id="formation"></div></div>
+        <div class="route-group"><h4>Further metabolism &amp; excretion</h4><div id="elimination"></div></div>
+        <details class="compound-evidence"><summary>Evidence &amp; enzyme notes<svg class="icon chevron"><use href="#i-down"/></svg></summary><div id="evidence"></div></details>
+        <a class="back-map" href="#pathway">Back to pathway</a>
+      </aside>
+    </section>
+    <div class="study-grid">
+      <section id="half-lives" class="study-card" aria-labelledby="halfTitle">
+        <h2 id="halfTitle">Elimination half-lives</h2>
+        <p class="section-lead">Label values for the four active compounds.</p>
+        <table class="comparison"><caption class="sr-only">Elimination half-lives in hours and the context for each estimate</caption><thead><tr><th scope="col">Compound</th><th scope="col">Half-life</th><th scope="col">Label context</th></tr></thead><tbody id="comparisonBody"></tbody></table>
+        <p class="interpretation">Half-life describes plasma elimination. Sedation follows a different time course. Continued formation from a longer-lived precursor can prolong metabolite exposure after diazepam.</p>
+      </section>
+      <section class="study-card quiz-card" id="knowledge" aria-labelledby="quizTitle">
+        <div class="quiz-header"><h2 id="quizTitle">Knowledge check</h2><span id="questionCount"></span></div>
+        <div id="quiz"></div>
+      </section>
+    </div>
+    <section class="references" id="sources" aria-labelledby="sourceTitle">
+      <div class="source-intro"><h2 id="sourceTitle">Sources &amp; teaching notes</h2><span id="reviewDate"></span></div>
+      <p>This map shows principal pathways that can operate concurrently. Arrows show direction. Node size, spacing and animation speed are illustrative. The dashed route marks minor conversion of temazepam to oxazepam.</p>
+      <details id="references"><summary><svg class="icon"><use href="#i-book"/></svg>Prescribing information &amp; primary studies<svg class="icon chevron"><use href="#i-down"/></svg></summary><ol id="sourceList"></ol></details>
+    </section>
+  </main>
+  <script id="pharmacologyData" type="application/json">{{DATA}}</script>
+  <script>{{THREE}}</script>
+  <script>{{GRAPH}}</script>
+  <script>{{APP}}</script>
+  <template id="third-party-notices"><pre>{{LICENSES}}</pre></template>
+</body>
+</html>

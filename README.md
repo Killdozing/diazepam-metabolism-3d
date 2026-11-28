@@ -1,6 +1,30 @@
-# Diazepam Metabolism 3D Visualization
+# Diazepam metabolism · Pharmacology Atlas
 
-An interactive Three.js teaching schematic of diazepam biotransformation and elimination. Rotating spheres, rim lighting, directional arrows and flowing particles show the principal pathways. Select a sphere or use the compound selector for formation, further metabolism, elimination half-life and linked references.
+[Open the interactive atlas](https://killdozing.github.io/diazepam-metabolism-3d/)
+
+Explore six clinically annotated reactions in an interactive Three.js map. The complete pathway opens immediately. Select a compound to trace its precursors and products, play the three-step guide, compare elimination half-lives, or work through three questions with explanations.
+
+## Run it offline
+
+1. Open the live atlas and choose **Download HTML**.
+2. Save **diazepam-metabolism-offline.html** and open it in a browser with JavaScript enabled. You can disconnect before opening it for the first time.
+
+The single file includes the 3D engine, both fonts, the clinical data, and the full interface. The bibliography is readable offline. Its links open external publications when a connection is available.
+
+For a copy from the repository, download the raw **index.html** from GitHub and open it. It contains the same application. To serve the repository locally with Python 3, run:
+
+```sh
+python3 -m http.server 8000
+```
+
+Open **http://localhost:8000/** in your browser.
+
+## Explore the atlas
+
+- **Pathway explorer.** Drag the background to rotate. Select a sphere or its label to trace directly connected reactions. The compound selector and the expandable reaction list also work with a keyboard. On a phone, selecting a compound takes you to its details.
+- **Guided steps.** Choose oxidation, oxazepam formation or conjugation in any order. Play, pause, resume or replay the guide. Select **Overview** to restore all routes. The dashed arrow marks the minor route from temazepam. Moving particles appear only during playback and respect reduced-motion preferences.
+- **Map controls.** Use the zoom and reset controls. With the map background focused, the arrow keys rotate, + and − zoom, and Home restores the view. A 2D map is available at any time and opens automatically when WebGL is unavailable.
+- **Study tools.** The compound detail panel separates formation from subsequent metabolism and excretion. The comparison table preserves each label’s study context. Each knowledge check explains its answer and links to its source. Progress lasts for the current page session.
 
 ## Metabolic pathways
 
@@ -39,38 +63,24 @@ Temazepam's direct conjugation route is essential context. Its [product label][t
 
 The glucuronides have no half-life assigned in this teaching model. Half-life describes plasma elimination, not duration of sedation. Values after directly administering temazepam or oxazepam do not predict their full concentration–time course when formed from diazepam. Patient factors and continued formation from longer-lived precursors matter.
 
-Animation timing, node size, spacing, opacity and particle speed are illustrative and do not encode concentrations, branching fractions or reaction rates. Steps are revealed in dependency order for teaching; pathways can operate concurrently in vivo. Spheres represent compounds, not molecular structures or one molecule splitting into several products.
+Animation timing, node size, spacing, opacity and particle speed are illustrative and do not encode concentrations, branching fractions or reaction rates. The guide highlights successive transformations for teaching. The pathways can operate concurrently in vivo. Spheres represent compounds, not molecular structures or one molecule splitting into several products.
 
-## Run and controls
+## Development
 
-Open `index.html` in a browser with WebGL support, or serve this directory with `python3 -m http.server 8000`. The 3D view loads pinned Three.js r128 from unpkg and requires network access to that CDN. The text pathways and compound selector remain available if the 3D library or WebGL cannot load.
-
-- Drag to rotate; scroll to zoom; hover to highlight; click a sphere for information.
-- Use the compound selector to read any panel, including before playback.
-- **Start pathways** reveals the graph; **Replay pathways** starts a fresh presentation; **Reset** clears it even during playback.
-- The pathway list and references are available under **Pathways, teaching notes & sources**. Close a compound panel with × or Escape.
-
-On compact screens, enzyme and reaction annotations remain available in the panels and pathway list while the scene displays compound labels alone to avoid overlap.
-
-## Validation and maintenance
-
-`pharmacologyData` in `index.html` is the shared source for the 3D connections, text pathways and information panels. When changing a reaction, update its clinical source as well as its endpoints. The render loop owns presentation timing so reset/replay cannot leave delayed stage callbacks behind.
-
-Run the clinical regression checks with Node.js 18 or newer:
+Use Node.js 18 or newer. The published and offline versions are the same committed file, **index.html**. Source files live in **src/**. The builder embeds the reviewed JSON, styles, scripts, licensed fonts and Three.js r128. Run these commands from the repository root after editing:
 
 ```sh
-node --test tests/pharmacology.test.cjs
+npm ci
+npm run build
+npm test
+node scripts/build.mjs --check
 ```
 
-For browser checks, install Playwright in your development environment and its Chromium browser, then run:
+The package lock pins all build inputs. Commit the rebuilt **index.html** alongside its source. The GitHub Pages site serves this file directly.
 
-```sh
-node tests/browser-smoke.cjs
-```
+For browser regression checks, install Playwright in your development environment, install its Chromium browser with `npx playwright install chromium`, then run `node tests/browser-smoke.cjs`. Use `PLAYWRIGHT_MODULE` or `BROWSER_EXECUTABLE` to select an existing installation. The suite exercises the real download, a cold offline opening, navigation, playback, mobile layout, and fallback with WebGL disabled.
 
-The browser test checks staged formation, both oxazepam precursors, both conjugates, panel contents, reset/replay, direction and attachment of connections, camera interaction, small-screen access, and graceful failure without the CDN library. Optional environment variables: `PLAYWRIGHT_MODULE` (module path), `BROWSER_EXECUTABLE` (Chromium path), `THREE_JS_PATH` (local copy of the exact r128 CDN script), and `SCREENSHOT_DIR` (save diagnostic screenshots).
-
-Pharmacology reviewed **October 26, 2026**, against upstream commit `fab20c2086f41e8a9b170b56059f462d6a86f488`. The audit corrected the direct oxazepam branch, ambiguous enzyme fields and unsupported generic half-life ranges in both the interface and this README. It did not establish whether the application is currently used for teaching.
+Pharmacology and label-reported half-lives reviewed November 27, 2026. Clinical pathways and compound-specific sources are maintained together in **src/pharmacology.json**.
 
 ## References
 

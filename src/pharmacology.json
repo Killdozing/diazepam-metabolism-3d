@@ -1,0 +1,197 @@
+{
+  "reviewed": "2026-11-27",
+  "sources": {
+    "fda2023": {
+      "label": "Valium prescribing information (FDA, 2023). Clinical Pharmacology.",
+      "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2023/013263Orig1s100lbl.pdf"
+    },
+    "valium": {
+      "label": "Valium prescribing information (DailyMed, 2026). §12.3 Pharmacokinetics.",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=260e2041-2bb3-482f-850e-b5d47a7bdbe6"
+    },
+    "temazepam": {
+      "label": "Temazepam prescribing information (DailyMed, 2025). Clinical Pharmacology.",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=bbb6e233-dc6b-43a7-8203-d91421d89921"
+    },
+    "oxazepam": {
+      "label": "Oxazepam prescribing information (DailyMed, 2025). Clinical Pharmacology.",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=67f821fa-5663-4d69-82c9-5ee13a09f324"
+    },
+    "cyp": {
+      "label": "Ono et al. Human CYP enzymes in diazepam metabolism. Xenobiotica, 1996. PMID 8948091.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/8948091/"
+    },
+    "oxaUgt": {
+      "label": "Court et al. Stereoselective conjugation of oxazepam by human UGTs. Drug Metabolism and Disposition, 2002. PMID 12386133.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/12386133/"
+    },
+    "temaUgt": {
+      "label": "Bardhi et al. Human hepatic UGTs involved in temazepam glucuronidation. Drug Metabolism and Disposition, 2025. PMID 40543327.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40543327/"
+    }
+  },
+  "compounds": {
+    "Diazepam": {
+      "active": true,
+      "stage": 0,
+      "halfLife": {
+        "upper": 48,
+        "context": "Terminal elimination after diazepam administration. Older age and hepatic impairment can prolong it.",
+        "source": "valium"
+      },
+      "note": "Diazepam is the active parent drug. Its two principal initial oxidation products retain pharmacological activity.",
+      "sources": [
+        "fda2023",
+        "valium"
+      ]
+    },
+    "Nordiazepam": {
+      "active": true,
+      "stage": 1,
+      "halfLife": {
+        "upper": 100,
+        "context": "Terminal elimination of the active metabolite, as reported in diazepam labeling.",
+        "source": "valium"
+      },
+      "note": "Also called nordazepam or N-desmethyldiazepam. This long-lived active metabolite can accumulate with repeated diazepam dosing.",
+      "sources": [
+        "fda2023",
+        "valium",
+        "cyp"
+      ]
+    },
+    "Temazepam": {
+      "active": true,
+      "stage": 1,
+      "halfLife": {
+        "range": [
+          3.5,
+          18.4
+        ],
+        "mean": 8.8,
+        "context": "Terminal half-life after temazepam administration. Estimates varied with the study population and method.",
+        "source": "temazepam"
+      },
+      "note": "Direct glucuronidation predominates. N-demethylation to oxazepam is a minor route. The temazepam label reports a small amount of the N-desmethyl conjugate in its disposition study.",
+      "enzymeNote": "In human enzyme studies, UGT2B7 and UGT1A9 conjugated R-temazepam, while UGT1A6 and UGT2B15 contributed to S-temazepam conjugation. The relative contributions in patients remain uncertain.",
+      "sources": [
+        "fda2023",
+        "temazepam",
+        "cyp",
+        "temaUgt"
+      ]
+    },
+    "Oxazepam": {
+      "active": true,
+      "stage": 2,
+      "halfLife": {
+        "range": [
+          5.7,
+          10.9
+        ],
+        "mean": 8.2,
+        "approximateMean": true,
+        "context": "After a single dose of oxazepam in 12 volunteers.",
+        "source": "oxazepam"
+      },
+      "note": "Either nordiazepam or temazepam can supply oxazepam. Once formed, oxazepam largely undergoes glucuronidation.",
+      "enzymeNote": "Human enzyme studies identified UGT2B15 for S-oxazepam and UGT2B7 and UGT1A9 for R-oxazepam conjugation.",
+      "sources": [
+        "fda2023",
+        "oxazepam",
+        "cyp",
+        "oxaUgt"
+      ]
+    },
+    "Temazepam glucuronide": {
+      "active": false,
+      "stage": 2,
+      "halfLife": null,
+      "note": "Direct glucuronidation is the principal route of temazepam clearance. The conjugate is pharmacologically inactive.",
+      "excretion": "Urinary excretion of the inactive conjugate.",
+      "sources": [
+        "temazepam",
+        "temaUgt"
+      ]
+    },
+    "Oxazepam glucuronide": {
+      "active": false,
+      "stage": 3,
+      "halfLife": null,
+      "note": "The major metabolite of oxazepam is an inactive glucuronide that is excreted in urine.",
+      "excretion": "Urinary excretion of the inactive conjugate.",
+      "sources": [
+        "oxazepam",
+        "oxaUgt"
+      ]
+    }
+  },
+  "pathways": [
+    {
+      "from": "Diazepam",
+      "to": "Nordiazepam",
+      "reaction": "N-demethylation",
+      "enzyme": "CYP2C19 + CYP3A4",
+      "phase": "I",
+      "sources": [
+        "fda2023"
+      ]
+    },
+    {
+      "from": "Diazepam",
+      "to": "Temazepam",
+      "reaction": "3-hydroxylation",
+      "enzyme": "CYP3A4",
+      "phase": "I",
+      "sources": [
+        "fda2023"
+      ]
+    },
+    {
+      "from": "Nordiazepam",
+      "to": "Oxazepam",
+      "reaction": "3-hydroxylation",
+      "enzyme": "CYP3A4*",
+      "phase": "I",
+      "sources": [
+        "fda2023",
+        "cyp"
+      ]
+    },
+    {
+      "from": "Temazepam",
+      "to": "Oxazepam",
+      "reaction": "N-demethylation (minor route)",
+      "enzyme": "CYP3A4*",
+      "phase": "I",
+      "minor": true,
+      "sources": [
+        "fda2023",
+        "temazepam",
+        "cyp"
+      ]
+    },
+    {
+      "from": "Temazepam",
+      "to": "Temazepam glucuronide",
+      "reaction": "Glucuronidation (major route)",
+      "enzyme": "UGTs",
+      "phase": "II",
+      "sources": [
+        "temazepam",
+        "temaUgt"
+      ]
+    },
+    {
+      "from": "Oxazepam",
+      "to": "Oxazepam glucuronide",
+      "reaction": "Glucuronidation",
+      "enzyme": "UGTs",
+      "phase": "II",
+      "sources": [
+        "oxazepam",
+        "oxaUgt"
+      ]
+    }
+  ]
+}

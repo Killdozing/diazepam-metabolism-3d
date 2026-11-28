@@ -1,185 +1,223 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { promises: fs } = require('node:fs');
+const { createServer } = require('node:http');
+const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const url = pathToFileURL(path.join(__dirname, '../index.html')).href;
-const cdn = 'https://unpkg.com/three@0.128.0/build/three.min.js';
 
-async function capture(page, name) {
-    if (!process.env.SCREENSHOT_DIR) return;
-    fs.mkdirSync(process.env.SCREENSHOT_DIR, { recursive: true });
-    await page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, name + '.png') });
-}
-
-async function advance(page, milliseconds) {
-    // Exercise the application's actual render-loop timing without waiting for every fade.
-    await page.evaluate(ms => {
-        animationStart = performance.now() - ms;
-        updateMetabolism(performance.now());
-        updateConnections(Date.now() * 0.001);
-    }, milliseconds);
-}
-
-async function visibleCompounds(page) {
-    return page.evaluate(() => [...nodes].filter(([, node]) => node.visible).map(([name]) => name).sort());
-}
-
-(async () => {
-    const browser = await chromium.launch({
-        headless: true,
-        executablePath: process.env.BROWSER_EXECUTABLE || undefined,
-        args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
-    });
-    try {
-        const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-        const errors = [];
-        page.on('pageerror', error => errors.push(error.message));
-        page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-        if (process.env.THREE_JS_PATH) {
-            await page.route(cdn, route => route.fulfill({ path: process.env.THREE_JS_PATH, contentType: 'application/javascript' }));
-        }
-        await page.goto(url);
-        await page.waitForFunction(() => typeof renderer !== 'undefined' && renderer && renderer.getContext());
-        assert.deepEqual(await visibleCompounds(page), ['Diazepam']);
-
-        await page.click('#startBtn');
-        assert.equal(await page.locator('#startBtn').isDisabled(), true);
-        await advance(page, 1800);
-        assert.deepEqual(await visibleCompounds(page), ['Diazepam', 'Nordiazepam', 'Temazepam']);
-        assert.deepEqual(await page.evaluate(() => connections.filter(c => c.opacity > 0).map(c => [c.path.from, c.path.to])), [
-            ['Diazepam', 'Nordiazepam'], ['Diazepam', 'Temazepam']
-        ]);
-        await advance(page, 4300);
-        assert.deepEqual(await visibleCompounds(page), ['Diazepam', 'Nordiazepam', 'Oxazepam', 'Temazepam', 'Temazepam glucuronide']);
-        await advance(page, 7600);
-        assert.equal((await visibleCompounds(page)).length, 6);
-        assert.equal(await page.locator('#startBtn').textContent(), 'Replay pathways');
-
-        const graph = await page.evaluate(() => connections.map(c => {
-            const position = c.line.geometry.attributes.position;
-            const start = new THREE.Vector3().fromBufferAttribute(position, 0);
-            const end = new THREE.Vector3().fromBufferAttribute(position, 1);
-            const direction = c.target.position.clone().sub(c.source.position).normalize();
-            const arrowDirection = new THREE.Vector3(0, 1, 0).applyQuaternion(c.arrow.quaternion);
-            return {
-                from: c.path.from, to: c.path.to,
-                startDistance: start.distanceTo(c.source.position), sourceRadius: c.source.geometry.parameters.radius,
-                endDistance: end.distanceTo(c.target.position), targetRadius: c.target.geometry.parameters.radius,
-                directionMatch: direction.dot(arrowDirection), visible: c.arrow.visible
-            };
-        }));
-        assert.deepEqual(graph.map(g => [g.from, g.to]), [
-            ['Diazepam', 'Nordiazepam'], ['Diazepam', 'Temazepam'],
-            ['Nordiazepam', 'Oxazepam'], ['Temazepam', 'Oxazepam'],
-            ['Temazepam', 'Temazepam glucuronide'], ['Oxazepam', 'Oxazepam glucuronide']
-        ]);
-        for (const edge of graph) {
-            assert.ok(Math.abs(edge.startDistance - edge.sourceRadius) < 0.01);
-            assert.ok(Math.abs(edge.endDistance - edge.targetRadius - 0.15) < 0.01);
-            assert.ok(edge.directionMatch > 0.999 && edge.visible);
-        }
-        await capture(page, 'desktop-pathways');
-
-        await page.selectOption('#compoundSelect', 'Temazepam');
-        assert.match(await page.locator('#formation').textContent(), /Diazepam → Temazepam: 3-hydroxylation \(CYP3A4\)/);
-        assert.match(await page.locator('#elimination').textContent(), /Glucuronidation \(major route\) \(UGTs\)/);
-        assert.match(await page.locator('#halfLife').textContent(), /3.5–18.4/);
-        assert.equal(await page.locator('#drugSources a').count(), 4);
-        await capture(page, 'temazepam-information');
-        await page.selectOption('#compoundSelect', 'Oxazepam');
-        const formation = await page.locator('#formation').textContent();
-        assert.match(formation, /Nordiazepam → Oxazepam/);
-        assert.match(formation, /Temazepam → Oxazepam/);
-        assert.doesNotMatch(formation, /UGT/);
-        await page.selectOption('#compoundSelect', 'Oxazepam glucuronide');
-        assert.match(await page.locator('#isActive').textContent(), /^No/);
-        assert.match(await page.locator('#elimination').textContent(), /Urinary excretion/);
-        await page.keyboard.press('Escape');
-        assert.equal(await page.locator('#infoPanel').isVisible(), false);
-
-        // Raycasting still opens a panel, and a drag does not masquerade as a click.
-        const point = await page.evaluate(() => {
-            const p = nodes.get('Oxazepam').position.clone().project(camera);
-            return { x: (p.x + 1) * innerWidth / 2, y: (1 - p.y) * innerHeight / 2 };
-        });
-        await page.mouse.move(point.x, point.y);
-        await page.mouse.move(point.x + 1, point.y + 1);
-        assert.equal(await page.evaluate(() => hoveredObject && hoveredObject.drugName), 'Oxazepam');
-        await page.mouse.click(point.x, point.y);
-        assert.equal(await page.locator('#drugName').textContent(), 'Oxazepam');
-        await page.keyboard.press('Escape');
-        const beforeRotation = await page.evaluate(() => camera.position.toArray());
-        await page.mouse.move(800, 850);
-        await page.mouse.down();
-        await page.mouse.move(900, 820, { steps: 8 });
-        await page.mouse.up();
-        assert.notDeepEqual(await page.evaluate(() => camera.position.toArray()), beforeRotation);
-        assert.equal(await page.locator('#infoPanel').isVisible(), false);
-        const beforeZoom = await page.evaluate(() => camera.position.length());
-        await page.mouse.wheel(0, -100);
-        await page.waitForFunction(radius => camera.position.length() < radius, beforeZoom);
-
-        // Replay and reset at each stage cannot duplicate or resurrect graph elements.
-        for (const time of [1800, 4300, 6800]) {
-            await page.click('#resetBtn');
-            await page.click('#startBtn');
-            await advance(page, time);
-            await page.click('#resetBtn');
-            assert.deepEqual(await visibleCompounds(page), ['Diazepam']);
-            assert.equal(await page.evaluate(() => connections.length), 0);
-            assert.equal(await page.locator('#labelsContainer .label').count(), 1);
-        }
-        await page.waitForTimeout(8000);
-        assert.deepEqual(await visibleCompounds(page), ['Diazepam']);
-        for (let i = 0; i < 2; i++) {
-            await page.click('#startBtn');
-            await advance(page, 7600);
-            assert.equal(await page.evaluate(() => connections.length), 6);
-            assert.equal(await page.locator('#labelsContainer .label').count(), 12);
-        }
-
-        // A fresh small-screen view and a resized view both retain usable text access.
-        await page.setViewportSize({ width: 390, height: 844 });
-        await page.reload();
-        await page.click('#startBtn');
-        await advance(page, 7600);
-        await page.waitForTimeout(100);
-        const boxes = await page.locator('.label:not(.reaction-label)').evaluateAll(labels => labels.map(label => {
-            const r = label.getBoundingClientRect();
-            return { x: r.x, y: r.y, right: r.right, bottom: r.bottom };
-        }));
-        assert.equal(boxes.length, 6);
-        for (const box of boxes) assert.ok(box.x >= 0 && box.right <= 390 && box.y >= 0 && box.bottom < 780);
-        for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-            const a = boxes[i], b = boxes[j];
-            assert.ok(a.right <= b.x || b.right <= a.x || a.bottom <= b.y || b.bottom <= a.y, 'compound labels must not overlap on mobile');
-        }
-        await capture(page, 'mobile-pathways');
-        await page.selectOption('#compoundSelect', 'Oxazepam');
-        assert.equal(await page.locator('#infoPanel').isVisible(), true);
-        await capture(page, 'mobile-information');
-        await page.click('#closeInfo');
-        await page.locator('#pathwayDetails summary').click();
-        assert.equal(await page.locator('#pathwayList li').count(), 6);
-        assert.equal(await page.locator('#sourceList a').count(), 7);
-        await page.setViewportSize({ width: 1280, height: 800 });
-        await page.waitForFunction(() => Math.round(camera.aspect * 100) === 160);
-        assert.equal(await page.evaluate(() => Math.round(camera.aspect * 100)), 160);
-        assert.deepEqual(errors, []);
-
-        const fallback = await browser.newPage();
-        const fallbackErrors = [];
-        fallback.on('pageerror', error => fallbackErrors.push(error.message));
-        await fallback.route(cdn, route => route.abort());
-        await fallback.goto(url);
-        assert.match(await fallback.locator('#status').textContent(), /3D library unavailable/);
-        await fallback.selectOption('#compoundSelect', 'Temazepam');
-        assert.match(await fallback.locator('#formation').textContent(), /CYP3A4/);
-        assert.equal(await fallback.locator('#startBtn').isDisabled(), true);
-        assert.deepEqual(fallbackErrors, []);
-        console.log('PASS: clinical graph rendering, stage order, arrows, panels, reset/replay, hover/click, rotation/zoom, mobile layout, references, and CDN fallback; no application errors.');
-    } finally {
-        await browser.close();
+async function main() {
+  const distribution = await fs.readFile(path.join(__dirname, '../index.html'));
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'diazepam-atlas-'));
+  const server = createServer((req, res) => {
+    if (!['/', '/index.html'].includes(req.url)) {
+      res.writeHead(404).end();
+      return;
     }
-})().catch(error => { console.error(error); process.exitCode = 1; });
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(distribution);
+  });
+  let browser;
+  try {
+    await new Promise((resolve, reject) =>
+      server.once('error', reject).listen(0, '127.0.0.1', resolve)
+    );
+    browser = await chromium.launch({
+      executablePath: process.env.BROWSER_EXECUTABLE,
+      args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    });
+    const online = await browser.newContext({ acceptDownloads: true });
+    const hosted = await online.newPage();
+    await hosted.goto('http://127.0.0.1:' + server.address().port + '/');
+    const waiting = hosted.waitForEvent('download');
+    await hosted.getByRole('link', { name: 'Download HTML' }).click();
+    const download = await waiting;
+    assert.equal(download.suggestedFilename(), 'diazepam-metabolism-offline.html');
+    const file = path.join(temp, download.suggestedFilename());
+    await download.saveAs(file);
+    assert.deepEqual(await fs.readFile(file), distribution);
+    await online.close();
+
+    // This is the first opening in a fresh, offline context, with no HTTP cache.
+    const ctx = await browser.newContext({
+      offline: true,
+      viewport: { width: 1440, height: 960 },
+      deviceScaleFactor: 2,
+    });
+    const requests = [],
+      errors = [];
+    ctx.on('request', (req) => {
+      if (/^https?:/.test(req.url())) requests.push(req.url());
+    });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    await page.goto(pathToFileURL(file).href);
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.locator('#plot').getAttribute('data-mode'), '3d');
+    assert.equal(await page.locator('#localBadge').isVisible(), true);
+    assert.equal(await page.locator('#download').isVisible(), false);
+    assert.equal(await page.locator('.map-node').count(), 6);
+    assert.equal(await page.locator('#routes g[data-from]').count(), 6);
+    assert.equal(
+      await page.locator('#routes g[data-from="Diazepam"][data-to="Oxazepam"]').count(),
+      0
+    );
+    assert.equal(await page.locator('#routes path[stroke-dasharray]').count(), 1);
+    assert.equal(await page.locator('#comparisonBody tr').count(), 4);
+    assert.equal(await page.locator('#sourceList li').count(), 7);
+    assert.ok(await page.evaluate(() => [...document.fonts].every((f) => f.status === 'loaded')));
+
+    async function checkArrows() {
+      const issues = await page.evaluate(() => {
+        const box = document.querySelector('#plot').getBoundingClientRect();
+        const orb = (name) =>
+          document
+            .querySelector('[data-compound="' + name + '"] .node-orb')
+            .getBoundingClientRect();
+        const distance = (p, r) =>
+          Math.hypot(box.x + p.x - r.x - r.width / 2, box.y + p.y - r.y - r.height / 2);
+        return [...document.querySelectorAll('#routes g[data-from]')].flatMap((g) => {
+          const line = g.querySelector('path'),
+            a = orb(g.dataset.from),
+            b = orb(g.dataset.to);
+          const first = line.getPointAtLength(0),
+            last = line.getPointAtLength(line.getTotalLength());
+          const src = distance(first, a) - a.width / 2,
+            dst = distance(last, b) - b.width / 2;
+          return src >= 2 && src < 17 && dst >= 2 && dst < 17 && line.hasAttribute('marker-end')
+            ? []
+            : [g.dataset.from + ' to ' + g.dataset.to];
+        });
+      });
+      assert.deepEqual(issues, []);
+    }
+    await checkArrows();
+    const selected = page.getByRole('button', { name: 'Inspect Diazepam', exact: true });
+    const center = () => selected.locator('.node-orb').boundingBox();
+    const start = await center();
+    await page.locator('#plot').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.notEqual((await center()).x, start.x);
+    await page.locator('#zoomIn').click();
+    await checkArrows();
+    await page.locator('#fit').click();
+    assert.ok(Math.abs((await center()).x - start.x) < 1);
+    const plot = await page.locator('#plot').boundingBox();
+    await page.mouse.move(plot.x + plot.width * 0.5, plot.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(plot.x + plot.width * 0.5 + 46, plot.y + 30);
+    await page.mouse.up();
+    assert.notEqual((await center()).x, start.x);
+    await page.locator('#fit').click();
+    await page.getByRole('button', { name: 'Inspect Temazepam', exact: true }).click();
+    assert.equal(await page.locator('#compoundName').textContent(), 'Temazepam');
+    assert.match(await page.locator('#formation').innerText(), /CYP3A4/);
+    assert.match(await page.locator('#elimination').innerText(), /minor route/);
+    assert.match(await page.locator('#elimination').innerText(), /major route.*UGTs/);
+    await page.locator('#elimination button').filter({ hasText: 'Oxazepam' }).click();
+    assert.equal(await page.locator('#formation button').count(), 2);
+    await page.selectOption('#compoundSelect', 'Oxazepam glucuronide');
+    assert.equal(await page.locator('#activity').innerText(), 'Inactive');
+    assert.match(await page.locator('#elimination').innerText(), /urinary excretion/i);
+
+    const stage = () =>
+      page.locator('[data-stage][aria-pressed="true"]').getAttribute('data-stage');
+    await page.locator('[data-stage="0"]').click();
+    await page.clock.install();
+    await page.locator('#play').click();
+    assert.equal(await stage(), '1');
+    await page.clock.fastForward(2000);
+    await page.locator('#play').click();
+    await page.clock.fastForward(20000);
+    assert.equal(await stage(), '1');
+    await page.locator('#play').click();
+    await page.clock.fastForward(7100);
+    assert.equal(await stage(), '2');
+    await page.clock.fastForward(9100);
+    assert.equal(await stage(), '3');
+    await page.clock.fastForward(9100);
+    assert.equal(await page.locator('#play').innerText(), 'Replay guide');
+    await page.locator('#play').click();
+    assert.equal(await stage(), '1');
+    await page.locator('[data-stage="0"]').click();
+    await page.clock.fastForward(20000);
+    assert.equal(await stage(), '0');
+    await page.getByRole('button', { name: '2D', exact: true }).click();
+    assert.equal(await page.locator('#plot').getAttribute('data-mode'), '2d');
+    await checkArrows();
+
+    await page.getByRole('button', { name: 'Diazepam', exact: true }).click();
+    assert.match(await page.locator('.quiz-feedback').textContent(), /Oxazepam/);
+    await page.getByRole('button', { name: 'Next question' }).click();
+    await page.getByRole('button', { name: 'Direct glucuronidation', exact: true }).click();
+    await page.getByRole('button', { name: 'Next question' }).click();
+    await page
+      .getByRole('button', { name: 'Elimination half-life after a single oxazepam dose' })
+      .click();
+    await page.getByRole('button', { name: 'See result' }).click();
+    assert.match(await page.locator('#quiz').innerText(), /2 of 3/);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    assert.equal(await page.locator('#questionCount').textContent(), '1 / 3');
+    await page.locator('#allRoutes > summary').click();
+    await page.locator('#routeList a').first().click();
+    assert.equal(await page.locator('#references').getAttribute('open'), '');
+    assert.match(page.url(), /#source-fda2023$/);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(requests, []);
+    await ctx.close();
+
+    const phone = await browser.newContext({
+      offline: true,
+      viewport: { width: 393, height: 852 },
+      deviceScaleFactor: 3,
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: 'reduce',
+    });
+    const mobile = await phone.newPage();
+    await mobile.goto(pathToFileURL(file).href);
+    await mobile.getByRole('button', { name: 'Inspect Oxazepam', exact: true }).tap();
+    assert.equal(await mobile.locator('#compoundName').innerText(), 'Oxazepam');
+    assert.ok((await mobile.locator('#compound').boundingBox()).y < 40);
+    await mobile.locator('.back-map').tap();
+    await mobile.locator('#play').tap();
+    assert.equal(await mobile.locator('#routes g[data-from] circle:visible').count(), 0);
+    for (const width of [320, 393, 768, 960]) {
+      await mobile.setViewportSize({ width, height: 852 });
+      await mobile.waitForFunction(() => document.documentElement.scrollWidth <= window.innerWidth);
+      assert.equal(await mobile.locator('.map-node').count(), 6);
+    }
+    await phone.close();
+
+    const fallback = await browser.newContext({ offline: true });
+    await fallback.addInitScript(() => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+        return /webgl/i.test(type) ? null : get.call(this, type, ...rest);
+      };
+    });
+    const flat = await fallback.newPage();
+    await flat.goto(pathToFileURL(file).href);
+    assert.equal(await flat.locator('#plot').getAttribute('data-mode'), '2d');
+    assert.equal(await flat.locator('#view3d').isDisabled(), true);
+    await flat.getByRole('button', { name: 'Inspect Oxazepam', exact: true }).click();
+    assert.equal(await flat.locator('#formation button').count(), 2);
+    await flat.locator('[data-stage="3"]').click();
+    assert.match(await flat.locator('#stageNote').textContent(), /urinary excretion/);
+    await fallback.close();
+    console.log(
+      'Passed download, cold offline 3D, route geometry, controls, guide, quiz, citations, mobile and WebGL fallback checks.'
+    );
+  } finally {
+    if (browser) await browser.close();
+    server.close();
+    await fs.rm(temp, { recursive: true, force: true });
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
